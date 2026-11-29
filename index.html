@@ -183,14 +183,18 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
     }
-    .canvas-label span {
+    .canvas-label .dot {
       display: inline-block;
+      flex-shrink: 0;
       width: 8px; height: 8px;
       border-radius: 50%;
       background: var(--green);
     }
-    .canvas-label span.sim-dot { background: var(--accent); }
+    .canvas-label .dot.sim-dot { background: var(--accent); }
+    .canvas-label .label-text { overflow: hidden; text-overflow: ellipsis; }
 
     canvas {
       width: 100%;
@@ -381,7 +385,7 @@
   <div class="icon">👁️</div>
   <div>
     <h1>Colorblindness Simulator &amp; Color Space Converter</h1>
-    <p>Linear Algebra Project — RGB ↔ LMS matrix operations on pixel vectors</p>
+    <p>Linear Algebra Project | RGB ↔ LMS matrix operations on pixel vectors</p>
   </div>
 </header>
 
@@ -430,11 +434,17 @@
 
     <div class="canvas-pair" id="canvasPair" style="display:none;">
       <div class="canvas-wrap">
-        <div class="canvas-label"><span></span> Original</div>
+        <div class="canvas-label">
+          <span class="dot"></span>
+          <span class="label-text">Original</span>
+        </div>
         <canvas id="origCanvas"></canvas>
       </div>
       <div class="canvas-wrap">
-        <div class="canvas-label"><span class="sim-dot"></span> Simulated (<span id="modeLabel">Normal</span>)</div>
+        <div class="canvas-label">
+          <span class="dot sim-dot"></span>
+          <span class="label-text">Simulated: <span id="modeLabel">Normal Vision</span></span>
+        </div>
         <canvas id="simCanvas"></canvas>
       </div>
     </div>
@@ -479,12 +489,12 @@
       <div class="out-swatch-row" id="outSwatchRow" style="display:none;">
         <div class="out-swatch" id="outSwatchOrig"></div>
         <div class="out-swatch-label">
-          <strong id="outOrigLabel">—</strong>
+          <strong id="outOrigLabel">...</strong>
           Original RGB
         </div>
         <div class="out-swatch" id="outSwatchSim"></div>
         <div class="out-swatch-label">
-          <strong id="outSimLabel">—</strong>
+          <strong id="outSimLabel">...</strong>
           Simulated RGB
         </div>
       </div>
@@ -511,7 +521,7 @@
      M⁻¹    = LMS → RGB
 
    References:
-     Brettel, Viénot & Mollon (1997) — dichromatic simulation
+     Brettel, Vienot & Mollon (1997) - dichromatic simulation
      Lindbloom HPE adapted matrix
    ═══════════════════════════════════════════════════════════════ */
 
@@ -913,7 +923,7 @@ function generateIshihara() {
   ctx.fillStyle = '#555';
   ctx.font = '13px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Ishihara-style plate — "12" hidden in orange/red dots', cx, H - 8);
+  ctx.fillText('Ishihara-style plate: "12" hidden in orange/red dots', cx, H - 8);
 
   return ctx.getImageData(0, 0, W, H);
 }
@@ -924,9 +934,9 @@ function renderMatrixPanel() {
   const panel = document.getElementById('matrixPanel');
 
   const matrices = [
-    { name: 'M — RGB → LMS',          mat: M,    desc: 'Hunt-Pointer-Estévez (D65)' },
-    { name: 'S — Cone Projection (' + MODE_NAMES[currentMode] + ')', mat: S, desc: 'Zeroes / remaps the missing cone' },
-    { name: 'M⁻¹ — LMS → RGB',        mat: Minv, desc: 'Inverse of M' }
+    { name: 'M: RGB to LMS',          mat: M,    desc: 'Hunt-Pointer-Estevez (D65)' },
+    { name: 'S: Cone Projection (' + MODE_NAMES[currentMode] + ')', mat: S, desc: 'Zeroes / remaps the missing cone' },
+    { name: 'M-inv: LMS to RGB',      mat: Minv, desc: 'Inverse of M' }
   ];
 
   panel.innerHTML = matrices.map(m => `
@@ -977,7 +987,7 @@ function runPixelTest() {
 <span class="note">  Pixel (R,G,B) = (${r8}, ${g8}, ${b8})</span>
 <span class="arrow">  Normalize ÷255 →</span>  <span class="vec">v_rgb = ${fmtVec(v_rgb)}</span>
 
-<span class="step-label">STEP 1 — Apply M  (RGB → LMS)</span>
+<span class="step-label">STEP 1: Apply M  (RGB to LMS)</span>
 <span class="mat">  M · v_rgb</span>
   Row 0: ${fmt(M[0][0])}×${fmt(r)} + ${fmt(M[0][1])}×${fmt(g)} + ${fmt(M[0][2])}×${fmt(b)}
        = <span class="eq">${fmt(v_lms[0])}</span>  ← L (long-wave / red cone)
@@ -987,7 +997,7 @@ function runPixelTest() {
        = <span class="eq">${fmt(v_lms[2])}</span>  ← S (short-wave / blue cone)
 <span class="arrow">  Result →</span>  <span class="vec">v_lms = ${fmtVec(v_lms)}</span>
 
-<span class="step-label">STEP 2 — Apply S  (Cone simulation: ${MODE_NAMES[currentMode]})</span>
+<span class="step-label">STEP 2: Apply S  (Cone simulation: ${MODE_NAMES[currentMode]})</span>
 <span class="mat">  S · v_lms</span>
   Row 0: ${fmt(S[0][0])}×${fmt(v_lms[0])} + ${fmt(S[0][1])}×${fmt(v_lms[1])} + ${fmt(S[0][2])}×${fmt(v_lms[2])}
        = <span class="eq">${fmt(v_lmsSim[0])}</span>  ← L_sim
@@ -997,8 +1007,8 @@ function runPixelTest() {
        = <span class="eq">${fmt(v_lmsSim[2])}</span>  ← S_sim
 <span class="arrow">  Result →</span>  <span class="vec">v_lms_sim = ${fmtVec(v_lmsSim)}</span>
 
-<span class="step-label">STEP 3 — Apply M⁻¹  (LMS → RGB)</span>
-<span class="mat">  M⁻¹ · v_lms_sim</span>
+<span class="step-label">STEP 3: Apply M-inv  (LMS to RGB)</span>
+<span class="mat">  M-inv · v_lms_sim</span>
   Row 0: ${fmt(Minv[0][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[0][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[0][2])}×${fmt(v_lmsSim[2])}
        = <span class="eq">${fmt(v_rgbSim[0])}</span>
   Row 1: ${fmt(Minv[1][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[1][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[1][2])}×${fmt(v_lmsSim[2])}
