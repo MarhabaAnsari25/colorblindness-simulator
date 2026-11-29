@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colorblindness Simulator &amp; Color Space Converter</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3351;
+      --accent: #6c8ef5;
+      --accent2: #a78bfa;
+      --text: #e2e8f0;
+      --text-muted: #8892b0;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --radius: 10px;
+      --shadow: 0 4px 24px rgba(0,0,0,.45);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12152a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header .icon { font-size: 2rem; }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p { color: var(--text-muted); font-size: .82rem; margin-top: 2px; }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .main-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      grid-template-rows: auto;
+      gap: 20px;
+    }
+
+    /* ── Cards ────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px; height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* ── Control Section (top-left) ───────────────────────────── */
+    .controls-section { grid-column: 1; grid-row: 1; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* File upload button */
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      background: var(--surface2);
+      border: 1.5px dashed var(--border);
+      color: var(--text);
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      font-size: .85rem;
+      font-weight: 600;
+      transition: border-color .2s, background .2s;
+    }
+    .upload-label:hover { border-color: var(--accent); background: #1e2238; }
+    #fileInput { display: none; }
+
+    /* Sample buttons */
+    .sample-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .sample-btn:hover { border-color: var(--accent2); background: #1e2238; }
+    .sample-btn.active { border-color: var(--accent2); background: #2a2d4a; color: var(--accent2); }
+
+    .divider { width: 1px; height: 30px; background: var(--border); margin: 0 4px; }
+
+    /* Mode buttons */
+    .mode-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .mode-btn {
+      padding: 8px 20px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .mode-btn:hover { color: var(--text); border-color: #4a5080; }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(108,142,245,.4);
+    }
+    .mode-btn[data-mode="protanopia"].active  { background: #e05252; border-color: #e05252; box-shadow: 0 0 12px rgba(224,82,82,.4); }
+    .mode-btn[data-mode="deuteranopia"].active{ background: #3dba7e; border-color: #3dba7e; box-shadow: 0 0 12px rgba(61,186,126,.4); }
+    .mode-btn[data-mode="tritanopia"].active  { background: #a07ee8; border-color: #a07ee8; box-shadow: 0 0 12px rgba(160,126,232,.4); }
+
+    /* ── Canvas Section ───────────────────────────────────────── */
+    .canvas-section { grid-column: 1; grid-row: 2; }
+
+    .canvas-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .canvas-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .canvas-label {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .canvas-label span {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .canvas-label span.sim-dot { background: var(--accent); }
+
+    canvas {
+      width: 100%;
+      height: 320px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0a0b10;
+      display: block;
+    }
+
+    #noImageMsg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 320px;
+      border-radius: 8px;
+      border: 1.5px dashed var(--border);
+      color: var(--text-muted);
+      font-size: .85rem;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #noImageMsg .big { font-size: 2.5rem; }
+
+    /* ── Right Column ─────────────────────────────────────────── */
+    .right-col {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Matrix Panel ─────────────────────────────────────────── */
+    .matrix-scroll { display: flex; flex-direction: column; gap: 16px; }
+
+    .mat-block { }
+    .mat-name {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .mat-name em { color: var(--accent2); font-style: normal; }
+
+    .mat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      position: relative;
+    }
+    /* bracket decorations */
+    .mat-grid::before, .mat-grid::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 5px;
+      border: 2px solid var(--border);
+    }
+    .mat-grid::before { left: -8px;  border-right: none; border-radius: 3px 0 0 3px; }
+    .mat-grid::after  { right: -8px; border-left:  none; border-radius: 0 3px 3px 0; }
+
+    .mat-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 4px;
+      text-align: center;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .75rem;
+      color: var(--accent);
+    }
+    .mat-cell.zero { color: var(--text-muted); }
+
+    /* ── Pixel Test Panel ─────────────────────────────────────── */
+    .pixel-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .channel-input {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .channel-input label {
+      font-size: .65rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .channel-input input[type=number] {
+      width: 56px;
+      padding: 6px 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: .85rem;
+      text-align: center;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .channel-input input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .channel-input input[type=number]:focus { border-color: var(--accent); }
+
+    .color-swatch {
+      width: 36px; height: 36px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .run-btn {
+      padding: 8px 18px;
+      border-radius: var(--radius);
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      margin-left: auto;
+    }
+    .run-btn:hover { opacity: .88; }
+    .run-btn:active { transform: scale(.97); }
+
+    /* Step-by-step output */
+    .steps-out {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .75rem;
+      line-height: 1.8;
+      max-height: 340px;
+      overflow-y: auto;
+      color: var(--text);
+    }
+    .steps-out .step-label { color: var(--accent2); font-weight: 700; }
+    .steps-out .vec  { color: var(--green); }
+    .steps-out .mat  { color: var(--accent); }
+    .steps-out .eq   { color: var(--yellow); }
+    .steps-out .note { color: var(--text-muted); font-style: italic; }
+    .steps-out .arrow { color: var(--text-muted); }
+    .steps-out .result { color: #f9a8d4; font-weight: 700; }
+
+    .out-swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .out-swatch {
+      width: 48px; height: 48px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+    .out-swatch-label { font-size: .78rem; color: var(--text-muted); }
+    .out-swatch-label strong { color: var(--text); display: block; }
+
+    /* ── Scrollbar ────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4570; }
+
+    /* ── Responsive collapse ──────────────────────────────────── */
+    @media (max-width: 900px) {
+      .main-wrap { grid-template-columns: 1fr; }
+      .right-col { grid-column: 1; grid-row: 3; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">👁️</div>
+  <div>
+    <h1>Colorblindness Simulator &amp; Color Space Converter</h1>
+    <p>Linear Algebra Project — RGB ↔ LMS matrix operations on pixel vectors</p>
+  </div>
+</header>
+
+<div class="main-wrap">
+
+  <!-- ── Controls ──────────────────────────────────────────── -->
+  <div class="card controls-section">
+    <div class="card-title">Input &amp; Mode</div>
+
+    <div class="controls-row">
+      <!-- File upload -->
+      <label class="upload-label" for="fileInput">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Image
+      </label>
+      <input type="file" id="fileInput" accept="image/png,image/jpeg" />
+
+      <div class="divider"></div>
+
+      <!-- Sample canvases -->
+      <button class="sample-btn" id="sampleTrafficBtn" onclick="loadSample('traffic')">
+        🚦 Traffic Light
+      </button>
+      <button class="sample-btn" id="sampleIshiharaBtn" onclick="loadSample('ishihara')">
+        🔵 Ishihara Plate
+      </button>
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-row">
+      <button class="mode-btn active" data-mode="normal"       onclick="setMode('normal')">Normal Vision</button>
+      <button class="mode-btn"        data-mode="protanopia"   onclick="setMode('protanopia')">Protanopia (no red)</button>
+      <button class="mode-btn"        data-mode="deuteranopia" onclick="setMode('deuteranopia')">Deuteranopia (no green)</button>
+      <button class="mode-btn"        data-mode="tritanopia"   onclick="setMode('tritanopia')">Tritanopia (no blue)</button>
+    </div>
+  </div>
+
+  <!-- ── Canvas pair ────────────────────────────────────────── -->
+  <div class="card canvas-section">
+    <div class="card-title">Side-by-Side Comparison</div>
+
+    <div id="noImageMsg">
+      <span class="big">🖼️</span>
+      <span>Upload an image or choose a sample above to get started.</span>
+    </div>
+
+    <div class="canvas-pair" id="canvasPair" style="display:none;">
+      <div class="canvas-wrap">
+        <div class="canvas-label"><span></span> Original</div>
+        <canvas id="origCanvas"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-label"><span class="sim-dot"></span> Simulated (<span id="modeLabel">Normal</span>)</div>
+        <canvas id="simCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right column ───────────────────────────────────────── -->
+  <div class="right-col">
+
+    <!-- Matrix panel -->
+    <div class="card">
+      <div class="card-title">Transformation Matrices</div>
+      <div class="matrix-scroll" id="matrixPanel">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <!-- Pixel test -->
+    <div class="card">
+      <div class="card-title">Single-Pixel Step-by-Step</div>
+
+      <div class="pixel-row">
+        <div class="channel-input">
+          <label>R</label>
+          <input type="number" id="pxR" value="255" min="0" max="255" />
+        </div>
+        <div class="channel-input">
+          <label>G</label>
+          <input type="number" id="pxG" value="0"   min="0" max="255" />
+        </div>
+        <div class="channel-input">
+          <label>B</label>
+          <input type="number" id="pxB" value="0"   min="0" max="255" />
+        </div>
+        <div class="color-swatch" id="inSwatch" style="background: rgb(255,0,0);"></div>
+        <button class="run-btn" onclick="runPixelTest()">▶ Run</button>
+      </div>
+
+      <div class="steps-out" id="stepsOut">
+        <span class="note">Enter RGB values and click Run to see step-by-step matrix computation.</span>
+      </div>
+
+      <div class="out-swatch-row" id="outSwatchRow" style="display:none;">
+        <div class="out-swatch" id="outSwatchOrig"></div>
+        <div class="out-swatch-label">
+          <strong id="outOrigLabel">—</strong>
+          Original RGB
+        </div>
+        <div class="out-swatch" id="outSwatchSim"></div>
+        <div class="out-swatch-label">
+          <strong id="outSimLabel">—</strong>
+          Simulated RGB
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /right-col -->
+</div><!-- /main-wrap -->
+
+<!-- Hidden canvas for pixel reading -->
+<canvas id="hiddenCanvas" style="display:none;"></canvas>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   LINEAR ALGEBRA: RGB ↔ LMS & Cone Simulation
+   ═══════════════════════════════════════════════════════════════
+
+   Transformation pipeline:
+     v_sim = M⁻¹ · S · M · v_rgb
+
+   Where:
+     v_rgb  = [R, G, B]ᵀ  (normalized 0–1)
+     M      = RGB → LMS  (Hunt-Pointer-Estévez, D65 adapted)
+     S      = Cone projection (zeros out the missing cone channel)
+     M⁻¹    = LMS → RGB
+
+   References:
+     Brettel, Viénot & Mollon (1997) — dichromatic simulation
+     Lindbloom HPE adapted matrix
+   ═══════════════════════════════════════════════════════════════ */
+
+// ── RGB → LMS matrix M (Hunt-Pointer-Estévez, D65) ─────────────
+const M = [
+  [ 0.4002,  0.7076, -0.0808],
+  [-0.2263,  1.1653,  0.0457],
+  [ 0.0000,  0.0000,  0.9182]
+];
+
+// ── LMS → RGB matrix M⁻¹ (computed inverse of M above) ─────────
+// Analytically computed:
+const Minv = [
+  [ 1.8599364,  -1.1293816,   0.2198974 ],
+  [ 0.3611914,   0.6388125,  -0.0000064 ],
+  [ 0.0000000,   0.0000000,   1.0890636 ]
+];
+
+// ── Cone projection matrices S for each deficiency ──────────────
+// Protanopia  : L cone absent → zero out L channel
+// Deuteranopia: M cone absent → zero out M channel
+// Tritanopia  : S cone absent → zero out S channel
+//
+// A simple "zero the missing cone" projection is used here.
+// The missing channel is replaced by a linear combination of
+// the remaining two so that confusion lines are respected
+// (Brettel/Viénot approach encoded into S below).
+
+const CONE_MATRICES = {
+  normal: [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1]
+  ],
+  // Protanopia: L derived from remaining M, S
+  protanopia: [
+    [0,       1.05118, -0.05116],
+    [0,       1,        0      ],
+    [0,       0,        1      ]
+  ],
+  // Deuteranopia: M derived from remaining L, S
+  deuteranopia: [
+    [1,        0,       0      ],
+    [0.9513,   0,       0.04873],
+    [0,        0,       1      ]
+  ],
+  // Tritanopia: S derived from remaining L, M
+  tritanopia: [
+    [1,        0,       0      ],
+    [0,        1,       0      ],
+    [-0.86744, 1.86744, 0      ]
+  ]
+};
+
+const MODE_NAMES = {
+  normal:       'Normal Vision',
+  protanopia:   'Protanopia',
+  deuteranopia: 'Deuteranopia',
+  tritanopia:   'Tritanopia'
+};
+
+let currentMode = 'normal';
+let originalImageData = null;   // ImageData of the loaded image
+let imageWidth  = 0;
+let imageHeight = 0;
+
+// ── Matrix math helpers ─────────────────────────────────────────
+function matMulVec(mat, vec) {
+  return mat.map(row =>
+    row.reduce((sum, val, j) => sum + val * vec[j], 0)
+  );
+}
+
+function matMul3x3(A, B) {
+  const C = [[0,0,0],[0,0,0],[0,0,0]];
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      for (let k = 0; k < 3; k++)
+        C[i][j] += A[i][k] * B[k][j];
+  return C;
+}
+
+function clamp(v) { return Math.max(0, Math.min(1, v)); }
+
+// Full pipeline: apply M⁻¹ · S · M to a normalised RGB vector
+function simulatePixel(rgb, mode) {
+  if (mode === 'normal') return rgb.slice();
+  const S = CONE_MATRICES[mode];
+  // Step 1: v_lms = M · v_rgb
+  const lms = matMulVec(M, rgb);
+  // Step 2: v_lms_sim = S · v_lms
+  const lmsSim = matMulVec(S, lms);
+  // Step 3: v_rgb_sim = M⁻¹ · v_lms_sim
+  const rgbSim = matMulVec(Minv, lmsSim);
+  return rgbSim.map(clamp);
+}
+
+// ── Apply simulation to full ImageData ─────────────────────────
+function applySimulation(imageData, mode) {
+  const src = imageData.data;
+  const out = new Uint8ClampedArray(src.length);
+  for (let i = 0; i < src.length; i += 4) {
+    const r = src[i]   / 255;
+    const g = src[i+1] / 255;
+    const b = src[i+2] / 255;
+    const sim = simulatePixel([r, g, b], mode);
+    out[i]   = Math.round(sim[0] * 255);
+    out[i+1] = Math.round(sim[1] * 255);
+    out[i+2] = Math.round(sim[2] * 255);
+    out[i+3] = src[i+3];   // preserve alpha
+  }
+  return new ImageData(out, imageData.width, imageData.height);
+}
+
+// ── Render ImageData to a visible canvas ───────────────────────
+function renderToCanvas(canvasEl, imgData) {
+  canvasEl.width  = imgData.width;
+  canvasEl.height = imgData.height;
+  canvasEl.getContext('2d').putImageData(imgData, 0, 0);
+}
+
+// ── Show/hide image pair ────────────────────────────────────────
+function showImagePair() {
+  document.getElementById('noImageMsg').style.display  = 'none';
+  document.getElementById('canvasPair').style.display  = 'grid';
+}
+
+// ── Full redraw on new image or mode change ─────────────────────
+function redraw() {
+  if (!originalImageData) return;
+  showImagePair();
+  renderToCanvas(document.getElementById('origCanvas'), originalImageData);
+  const simData = applySimulation(originalImageData, currentMode);
+  renderToCanvas(document.getElementById('simCanvas'), simData);
+  document.getElementById('modeLabel').textContent = MODE_NAMES[currentMode];
+  renderMatrixPanel();
+}
+
+// ── Mode selection ──────────────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  redraw();
+  // also refresh pixel test if already run
+  if (document.getElementById('outSwatchRow').style.display !== 'none') {
+    runPixelTest();
+  }
+}
+
+// ── File upload ─────────────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  deactivateSampleBtns();
+  const url = URL.createObjectURL(file);
+  loadImageFromURL(url);
+});
+
+function loadImageFromURL(url) {
+  const img = new Image();
+  img.onload = function() {
+    const hc = document.getElementById('hiddenCanvas');
+    hc.width  = img.naturalWidth;
+    hc.height = img.naturalHeight;
+    const ctx = hc.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    originalImageData = ctx.getImageData(0, 0, hc.width, hc.height);
+    imageWidth  = hc.width;
+    imageHeight = hc.height;
+    redraw();
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+// ── Sample canvas generators ────────────────────────────────────
+function deactivateSampleBtns() {
+  document.getElementById('sampleTrafficBtn').classList.remove('active');
+  document.getElementById('sampleIshiharaBtn').classList.remove('active');
+}
+
+function loadSample(type) {
+  deactivateSampleBtns();
+  if (type === 'traffic') {
+    document.getElementById('sampleTrafficBtn').classList.add('active');
+    originalImageData = generateTrafficLight();
+  } else {
+    document.getElementById('sampleIshiharaBtn').classList.add('active');
+    originalImageData = generateIshihara();
+  }
+  imageWidth  = originalImageData.width;
+  imageHeight = originalImageData.height;
+  redraw();
+}
+
+function generateTrafficLight() {
+  const W = 180, H = 480;
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const ctx = off.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Housing
+  const grd = ctx.createLinearGradient(30, 0, W-30, 0);
+  grd.addColorStop(0, '#2a2a3e');
+  grd.addColorStop(1, '#3a3a5e');
+  ctx.fillStyle = grd;
+  roundRect(ctx, 30, 20, W-60, H-40, 20);
+  ctx.fill();
+
+  // Border
+  ctx.strokeStyle = '#4a4a7a';
+  ctx.lineWidth = 3;
+  roundRect(ctx, 30, 20, W-60, H-40, 20);
+  ctx.stroke();
+
+  // Lights
+  const lights = [
+    { y: 100, color: '#ff2200', glow: 'rgba(255,34,0,0.6)',   label: 'RED'   },
+    { y: 230, color: '#ffaa00', glow: 'rgba(255,170,0,0.6)',  label: 'AMBER' },
+    { y: 360, color: '#00cc44', glow: 'rgba(0,204,68,0.6)',   label: 'GREEN' }
+  ];
+
+  // Only the top (red) light is "on" for maximum contrast demo
+  lights.forEach((light, idx) => {
+    const cx = W / 2;
+    const r  = 44;
+    const on = (idx === 0);  // red is on
+
+    // Outer shadow ring
+    const shadow = ctx.createRadialGradient(cx, light.y, r * 0.6, cx, light.y, r * 1.2);
+    if (on) {
+      shadow.addColorStop(0, light.glow);
+      shadow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shadow;
+      ctx.beginPath();
+      ctx.arc(cx, light.y, r * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bezel
+    ctx.beginPath();
+    ctx.arc(cx, light.y, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = on ? '#1a1a1a' : '#111120';
+    ctx.fill();
+
+    // Bulb
+    const bulb = ctx.createRadialGradient(cx - 10, light.y - 10, 2, cx, light.y, r);
+    if (on) {
+      const c = light.color;
+      bulb.addColorStop(0, '#ffffff');
+      bulb.addColorStop(0.2, c);
+      bulb.addColorStop(1, darken(c, 0.4));
+    } else {
+      bulb.addColorStop(0, '#2a2a2a');
+      bulb.addColorStop(1, '#111111');
+    }
+    ctx.beginPath();
+    ctx.arc(cx, light.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = bulb;
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = on ? light.color : '#333355';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(light.label, cx, light.y + r + 16);
+  });
+
+  // Pole
+  ctx.fillStyle = '#2a2a3e';
+  ctx.fillRect(W/2 - 8, H - 20, 16, 20);
+
+  const imgData = ctx.getImageData(0, 0, W, H);
+  return imgData;
+}
+
+function darken(hex, factor) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.round(r*factor)},${Math.round(g*factor)},${Math.round(b*factor)})`;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.arcTo(x+w, y, x+w, y+r, r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  ctx.lineTo(x+r, y+h);
+  ctx.arcTo(x, y+h, x, y+h-r, r);
+  ctx.lineTo(x, y+r);
+  ctx.arcTo(x, y, x+r, y, r);
+  ctx.closePath();
+}
+
+function generateIshihara() {
+  /* Ishihara-style plate: a hidden "12" figure made of
+     orange/red dots on a background of green/grey dots.
+     Protanopes / deuteranopes see the green-red dots as
+     the same grey, making the number invisible.             */
+  const W = 400, H = 400;
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const ctx = off.getContext('2d');
+
+  // soft grey background
+  ctx.fillStyle = '#c8c8c8';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2, plateR = 185;
+
+  // Seed a deterministic RNG so dots look the same every time
+  let seed = 42;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+    return (seed >>> 0) / 0xffffffff;
+  }
+
+  // Pixel mask for the digits "1" and "2" at center
+  // Drawn on a mini canvas then sampled
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = W; maskCanvas.height = H;
+  const mctx = maskCanvas.getContext('2d');
+  mctx.fillStyle = '#000';
+  mctx.font = 'bold 190px sans-serif';
+  mctx.textAlign = 'center';
+  mctx.textBaseline = 'middle';
+  mctx.fillText('12', cx, cy);
+  const maskData = mctx.getImageData(0, 0, W, H).data;
+
+  // Generate dots
+  const dots = [];
+  const attempts = 2800;
+  const minR = 7, maxR = 14;
+
+  for (let a = 0; a < attempts; a++) {
+    const angle = rand() * Math.PI * 2;
+    const dist  = rand() * plateR;
+    const x = cx + Math.cos(angle) * dist;
+    const y = cy + Math.sin(angle) * dist;
+    const r = minR + rand() * (maxR - minR);
+
+    // Collision check (simple)
+    let ok = true;
+    for (const d of dots) {
+      const dx = d.x - x, dy = d.y - y;
+      if (Math.sqrt(dx*dx + dy*dy) < d.r + r + 1) { ok = false; break; }
+    }
+    if (!ok) continue;
+
+    // Sample mask at this dot centre
+    const px = Math.round(x), py = Math.round(y);
+    const idx = (py * W + px) * 4;
+    const inDigit = maskData[idx] > 128;
+
+    dots.push({ x, y, r, inDigit });
+  }
+
+  // Draw plate circle clip
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Draw dots
+  for (const d of dots) {
+    const hue   = d.inDigit ? (rand() * 30 + 15)   : (rand() * 60 + 80);  // orange-red vs green-yellow
+    const sat   = d.inDigit ? (70 + rand() * 25)    : (40 + rand() * 35);
+    const light = d.inDigit ? (45 + rand() * 20)    : (45 + rand() * 25);
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsl(${hue},${sat}%,${light}%)`;
+    ctx.fill();
+    // small specular highlight
+    ctx.beginPath();
+    ctx.arc(d.x - d.r*0.25, d.y - d.r*0.25, d.r*0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  // Plate border
+  ctx.beginPath();
+  ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
+  ctx.strokeStyle = '#888';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = '#555';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Ishihara-style plate — "12" hidden in orange/red dots', cx, H - 8);
+
+  return ctx.getImageData(0, 0, W, H);
+}
+
+// ── Matrix panel renderer ───────────────────────────────────────
+function renderMatrixPanel() {
+  const S = CONE_MATRICES[currentMode];
+  const panel = document.getElementById('matrixPanel');
+
+  const matrices = [
+    { name: 'M — RGB → LMS',          mat: M,    desc: 'Hunt-Pointer-Estévez (D65)' },
+    { name: 'S — Cone Projection (' + MODE_NAMES[currentMode] + ')', mat: S, desc: 'Zeroes / remaps the missing cone' },
+    { name: 'M⁻¹ — LMS → RGB',        mat: Minv, desc: 'Inverse of M' }
+  ];
+
+  panel.innerHTML = matrices.map(m => `
+    <div class="mat-block">
+      <div class="mat-name"><em>${m.name}</em> <span style="color:var(--text-muted);font-weight:400;">${m.desc}</span></div>
+      <div class="mat-grid" style="margin: 0 10px;">
+        ${m.mat.flat().map(v => {
+          const str = v.toFixed(5);
+          return `<div class="mat-cell ${Math.abs(v) < 1e-6 ? 'zero' : ''}">${str}</div>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Pixel test step-by-step ─────────────────────────────────────
+function updateInSwatch() {
+  const r = +document.getElementById('pxR').value;
+  const g = +document.getElementById('pxG').value;
+  const b = +document.getElementById('pxB').value;
+  document.getElementById('inSwatch').style.background = `rgb(${r},${g},${b})`;
+}
+['pxR','pxG','pxB'].forEach(id =>
+  document.getElementById(id).addEventListener('input', updateInSwatch)
+);
+
+function fmt(v, digits=6) { return v.toFixed(digits); }
+function fmtVec(v) { return `[${v.map(x => fmt(x)).join(', ')}]`; }
+function fmtVec255(v) { return `[${v.map(x => Math.round(x*255)).join(', ')}]`; }
+
+function runPixelTest() {
+  const r8 = Math.max(0, Math.min(255, +document.getElementById('pxR').value));
+  const g8 = Math.max(0, Math.min(255, +document.getElementById('pxG').value));
+  const b8 = Math.max(0, Math.min(255, +document.getElementById('pxB').value));
+
+  const r = r8 / 255, g = g8 / 255, b = b8 / 255;
+  const v_rgb = [r, g, b];
+  const S = CONE_MATRICES[currentMode];
+
+  // Step-by-step computation
+  const v_lms    = matMulVec(M, v_rgb);
+  const v_lmsSim = matMulVec(S, v_lms);
+  const v_rgbSim = matMulVec(Minv, v_lmsSim);
+  const v_clamped = v_rgbSim.map(clamp);
+
+  const html = `
+<span class="step-label">INPUT</span>
+<span class="note">  Pixel (R,G,B) = (${r8}, ${g8}, ${b8})</span>
+<span class="arrow">  Normalize ÷255 →</span>  <span class="vec">v_rgb = ${fmtVec(v_rgb)}</span>
+
+<span class="step-label">STEP 1 — Apply M  (RGB → LMS)</span>
+<span class="mat">  M · v_rgb</span>
+  Row 0: ${fmt(M[0][0])}×${fmt(r)} + ${fmt(M[0][1])}×${fmt(g)} + ${fmt(M[0][2])}×${fmt(b)}
+       = <span class="eq">${fmt(v_lms[0])}</span>  ← L (long-wave / red cone)
+  Row 1: ${fmt(M[1][0])}×${fmt(r)} + ${fmt(M[1][1])}×${fmt(g)} + ${fmt(M[1][2])}×${fmt(b)}
+       = <span class="eq">${fmt(v_lms[1])}</span>  ← M (medium-wave / green cone)
+  Row 2: ${fmt(M[2][0])}×${fmt(r)} + ${fmt(M[2][1])}×${fmt(g)} + ${fmt(M[2][2])}×${fmt(b)}
+       = <span class="eq">${fmt(v_lms[2])}</span>  ← S (short-wave / blue cone)
+<span class="arrow">  Result →</span>  <span class="vec">v_lms = ${fmtVec(v_lms)}</span>
+
+<span class="step-label">STEP 2 — Apply S  (Cone simulation: ${MODE_NAMES[currentMode]})</span>
+<span class="mat">  S · v_lms</span>
+  Row 0: ${fmt(S[0][0])}×${fmt(v_lms[0])} + ${fmt(S[0][1])}×${fmt(v_lms[1])} + ${fmt(S[0][2])}×${fmt(v_lms[2])}
+       = <span class="eq">${fmt(v_lmsSim[0])}</span>  ← L_sim
+  Row 1: ${fmt(S[1][0])}×${fmt(v_lms[0])} + ${fmt(S[1][1])}×${fmt(v_lms[1])} + ${fmt(S[1][2])}×${fmt(v_lms[2])}
+       = <span class="eq">${fmt(v_lmsSim[1])}</span>  ← M_sim
+  Row 2: ${fmt(S[2][0])}×${fmt(v_lms[0])} + ${fmt(S[2][1])}×${fmt(v_lms[1])} + ${fmt(S[2][2])}×${fmt(v_lms[2])}
+       = <span class="eq">${fmt(v_lmsSim[2])}</span>  ← S_sim
+<span class="arrow">  Result →</span>  <span class="vec">v_lms_sim = ${fmtVec(v_lmsSim)}</span>
+
+<span class="step-label">STEP 3 — Apply M⁻¹  (LMS → RGB)</span>
+<span class="mat">  M⁻¹ · v_lms_sim</span>
+  Row 0: ${fmt(Minv[0][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[0][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[0][2])}×${fmt(v_lmsSim[2])}
+       = <span class="eq">${fmt(v_rgbSim[0])}</span>
+  Row 1: ${fmt(Minv[1][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[1][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[1][2])}×${fmt(v_lmsSim[2])}
+       = <span class="eq">${fmt(v_rgbSim[1])}</span>
+  Row 2: ${fmt(Minv[2][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[2][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[2][2])}×${fmt(v_lmsSim[2])}
+       = <span class="eq">${fmt(v_rgbSim[2])}</span>
+<span class="arrow">  Before clamp →</span>  <span class="vec">${fmtVec(v_rgbSim)}</span>
+<span class="arrow">  After clamp  →</span>  <span class="vec">${fmtVec(v_clamped)}</span>
+
+<span class="step-label">OUTPUT</span>
+<span class="result">  v_rgb_sim ×255 = ${fmtVec255(v_clamped)}</span>
+<span class="note">  Pipeline:  v_sim = M⁻¹ · S · M · v_rgb</span>
+  `.trim();
+
+  document.getElementById('stepsOut').innerHTML = html;
+
+  // Swatches
+  const simR = Math.round(v_clamped[0]*255);
+  const simG = Math.round(v_clamped[1]*255);
+  const simB = Math.round(v_clamped[2]*255);
+
+  document.getElementById('outSwatchOrig').style.background = `rgb(${r8},${g8},${b8})`;
+  document.getElementById('outSwatchSim').style.background  = `rgb(${simR},${simG},${simB})`;
+  document.getElementById('outOrigLabel').textContent = `(${r8}, ${g8}, ${b8})`;
+  document.getElementById('outSimLabel').textContent  = `(${simR}, ${simG}, ${simB})`;
+  document.getElementById('outSwatchRow').style.display = 'flex';
+}
+
+// ── Init ────────────────────────────────────────────────────────
+renderMatrixPanel();
+loadSample('traffic');   // show something immediately
+</script>
+</body>
+</html>
