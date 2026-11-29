@@ -826,104 +826,140 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function generateIshihara() {
-  /* Ishihara-style plate: a hidden "12" figure made of
-     orange/red dots on a background of green/grey dots.
-     Protanopes / deuteranopes see the green-red dots as
-     the same grey, making the number invisible.             */
-  const W = 400, H = 400;
+  /*
+    Ishihara-style plate:
+    - "12" is drawn in ORANGE/RED dots (hue 0-30)
+    - Background is GREEN dots (hue 90-140)
+    - Both have similar lightness so normal vision sees "12" clearly
+    - Protanopes/deuteranopes cannot distinguish red vs green,
+      so "12" disappears into the background for them
+  */
+  const W = 480, H = 480;
   const off = document.createElement('canvas');
   off.width = W; off.height = H;
   const ctx = off.getContext('2d');
 
-  // soft grey background
-  ctx.fillStyle = '#c8c8c8';
+  // Light grey background
+  ctx.fillStyle = '#d4d4d4';
   ctx.fillRect(0, 0, W, H);
 
-  const cx = W / 2, cy = H / 2, plateR = 185;
+  const cx = W / 2, cy = H / 2, plateR = 220;
 
-  // Seed a deterministic RNG so dots look the same every time
-  let seed = 42;
-  function rand() {
-    seed = (seed * 1664525 + 1013904223) & 0xffffffff;
-    return (seed >>> 0) / 0xffffffff;
+  // ── Deterministic RNG (two independent streams) ──────────────
+  function makeLCG(s) {
+    let seed = s;
+    return function() {
+      seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+      return (seed >>> 0) / 4294967296;
+    };
   }
+  const rngPos   = makeLCG(7331);   // used only for dot positions/sizes
+  const rngColor = makeLCG(9999);   // used only for colors
 
-  // Pixel mask for the digits "1" and "2" at center
-  // Drawn on a mini canvas then sampled
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = W; maskCanvas.height = H;
-  const mctx = maskCanvas.getContext('2d');
+  // ── Build digit mask ─────────────────────────────────────────
+  // Render "12" onto a same-size canvas, then sample pixel alpha
+  const maskC = document.createElement('canvas');
+  maskC.width = W; maskC.height = H;
+  const mctx = maskC.getContext('2d');
+  mctx.clearRect(0, 0, W, H);
   mctx.fillStyle = '#000';
-  mctx.font = 'bold 190px sans-serif';
+  mctx.font = 'bold 260px Arial Black, Arial, sans-serif';
   mctx.textAlign = 'center';
   mctx.textBaseline = 'middle';
-  mctx.fillText('12', cx, cy);
+  mctx.fillText('12', cx, cy + 10);
   const maskData = mctx.getImageData(0, 0, W, H).data;
 
-  // Generate dots
-  const dots = [];
-  const attempts = 2800;
-  const minR = 7, maxR = 14;
-
-  for (let a = 0; a < attempts; a++) {
-    const angle = rand() * Math.PI * 2;
-    const dist  = rand() * plateR;
-    const x = cx + Math.cos(angle) * dist;
-    const y = cy + Math.sin(angle) * dist;
-    const r = minR + rand() * (maxR - minR);
-
-    // Collision check (simple)
-    let ok = true;
-    for (const d of dots) {
-      const dx = d.x - x, dy = d.y - y;
-      if (Math.sqrt(dx*dx + dy*dy) < d.r + r + 1) { ok = false; break; }
+  function inDigit(px, py) {
+    // Sample a small neighbourhood to handle antialiasing edges
+    const offsets = [0, 2, -2];
+    for (const ox of offsets) {
+      for (const oy of offsets) {
+        const x2 = Math.round(px + ox), y2 = Math.round(py + oy);
+        if (x2 < 0 || x2 >= W || y2 < 0 || y2 >= H) continue;
+        const alpha = maskData[(y2 * W + x2) * 4 + 3];
+        if (alpha > 100) return true;
+      }
     }
-    if (!ok) continue;
-
-    // Sample mask at this dot centre
-    const px = Math.round(x), py = Math.round(y);
-    const idx = (py * W + px) * 4;
-    const inDigit = maskData[idx] > 128;
-
-    dots.push({ x, y, r, inDigit });
+    return false;
   }
 
-  // Draw plate circle clip
+  // ── Place dots on a jittered grid ────────────────────────────
+  const spacing = 22;   // grid cell size
+  const dots = [];
+
+  for (let gy = spacing / 2; gy < H; gy += spacing) {
+    for (let gx = spacing / 2; gx < W; gx += spacing) {
+      // Jitter position within cell
+      const x = gx + (rngPos() - 0.5) * spacing * 0.7;
+      const y = gy + (rngPos() - 0.5) * spacing * 0.7;
+
+      // Skip if outside plate circle
+      const dx = x - cx, dy = y - cy;
+      if (dx*dx + dy*dy > plateR * plateR) continue;
+
+      const r = 7 + rngPos() * 5;   // radius 7–12
+      dots.push({ x, y, r, digit: inDigit(x, y) });
+    }
+  }
+
+  // ── Draw plate clip ───────────────────────────────────────────
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
   ctx.clip();
 
-  // Draw dots
+  // Fill plate background
+  ctx.fillStyle = '#d4d4d4';
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Draw dots ─────────────────────────────────────────────────
   for (const d of dots) {
-    const hue   = d.inDigit ? (rand() * 30 + 15)   : (rand() * 60 + 80);  // orange-red vs green-yellow
-    const sat   = d.inDigit ? (70 + rand() * 25)    : (40 + rand() * 35);
-    const light = d.inDigit ? (45 + rand() * 20)    : (45 + rand() * 25);
+    let hue, sat, lig;
+    if (d.digit) {
+      // ORANGE-RED family: hue 5..28, high saturation
+      hue = 5  + rngColor() * 23;
+      sat = 72 + rngColor() * 20;   // 72-92%
+      lig = 42 + rngColor() * 18;   // 42-60%
+    } else {
+      // GREEN family: hue 95..138, similar lightness
+      hue = 95  + rngColor() * 43;
+      sat = 50  + rngColor() * 30;  // 50-80%
+      lig = 38  + rngColor() * 22;  // 38-60%
+    }
+
+    // Main dot
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-    ctx.fillStyle = `hsl(${hue},${sat}%,${light}%)`;
+    ctx.fillStyle = `hsl(${hue},${sat}%,${lig}%)`;
     ctx.fill();
-    // small specular highlight
+
+    // Subtle highlight for depth
+    const hg = ctx.createRadialGradient(
+      d.x - d.r * 0.3, d.y - d.r * 0.3, d.r * 0.05,
+      d.x, d.y, d.r
+    );
+    hg.addColorStop(0, 'rgba(255,255,255,0.30)');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.beginPath();
-    ctx.arc(d.x - d.r*0.25, d.y - d.r*0.25, d.r*0.3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fillStyle = hg;
     ctx.fill();
   }
 
   ctx.restore();
 
-  // Plate border
+  // ── Plate border ──────────────────────────────────────────────
   ctx.beginPath();
   ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
-  ctx.strokeStyle = '#888';
+  ctx.strokeStyle = '#999';
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Label
+  // ── Label ─────────────────────────────────────────────────────
   ctx.fillStyle = '#555';
   ctx.font = '13px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Ishihara-style plate: "12" hidden in orange/red dots', cx, H - 8);
+  ctx.fillText('Ishihara-style plate: "12" in orange/red, background in green', cx, H - 8);
 
   return ctx.getImageData(0, 0, W, H);
 }
