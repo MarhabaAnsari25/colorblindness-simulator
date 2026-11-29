@@ -332,24 +332,127 @@
 
     /* Step-by-step output */
     .steps-out {
+      background: transparent;
+      border: none;
+      padding: 0;
+      max-height: 420px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Each step is its own card */
+    .step-card {
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px 14px;
-      font-family: 'Cascadia Code', 'Consolas', monospace;
-      font-size: .75rem;
-      line-height: 1.8;
-      max-height: 340px;
-      overflow-y: auto;
+      overflow: hidden;
+    }
+    .step-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      background: rgba(108,142,245,0.08);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: .65rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .step-badge.green  { background: #22c55e; }
+    .step-badge.yellow { background: #f59e0b; }
+    .step-badge.pink   { background: #ec4899; }
+    .step-badge.purple { background: var(--accent2); }
+    .step-title {
+      font-size: .78rem;
+      font-weight: 700;
       color: var(--text);
     }
-    .steps-out .step-label { color: var(--accent2); font-weight: 700; }
-    .steps-out .vec  { color: var(--green); }
-    .steps-out .mat  { color: var(--accent); }
-    .steps-out .eq   { color: var(--yellow); }
-    .steps-out .note { color: var(--text-muted); font-style: italic; }
-    .steps-out .arrow { color: var(--text-muted); }
-    .steps-out .result { color: #f9a8d4; font-weight: 700; }
+    .step-subtitle {
+      font-size: .7rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+    .step-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Vector display row */
+    .vec-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .vec-label {
+      font-size: .68rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      min-width: 72px;
+    }
+    .vec-box {
+      display: flex;
+      gap: 4px;
+    }
+    .vec-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--green);
+      min-width: 62px;
+      text-align: center;
+    }
+    .vec-cell.lms  { color: var(--accent); }
+    .vec-cell.sim  { color: var(--yellow); }
+    .vec-cell.out  { color: #f9a8d4; }
+    .vec-cell.final{ color: #fff; background: #2a1f3d; border-color: var(--accent2); font-size: .85rem; }
+
+    /* Equation rows inside a step */
+    .eq-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .72rem;
+    }
+    .eq-table td { padding: 2px 6px; vertical-align: middle; }
+    .eq-table .td-label { color: var(--text-muted); white-space: nowrap; }
+    .eq-table .td-eq    { color: var(--text); }
+    .eq-table .td-val   { color: var(--yellow); font-weight: 700; text-align: right; white-space: nowrap; }
+    .eq-table .td-note  { color: var(--text-muted); font-size: .67rem; }
+
+    .step-arrow {
+      font-size: .8rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2px 0;
+    }
+
+    /* placeholder */
+    .steps-placeholder {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      color: var(--text-muted);
+      font-size: .82rem;
+      font-style: italic;
+      text-align: center;
+    }
 
     .out-swatch-row {
       display: flex;
@@ -483,7 +586,7 @@
       </div>
 
       <div class="steps-out" id="stepsOut">
-        <span class="note">Enter RGB values and click Run to see step-by-step matrix computation.</span>
+        <div class="steps-placeholder">Enter RGB values above and click Run to see step-by-step matrix computation.</div>
       </div>
 
       <div class="out-swatch-row" id="outSwatchRow" style="display:none;">
@@ -999,9 +1102,31 @@ function updateInSwatch() {
   document.getElementById(id).addEventListener('input', updateInSwatch)
 );
 
-function fmt(v, digits=6) { return v.toFixed(digits); }
-function fmtVec(v) { return `[${v.map(x => fmt(x)).join(', ')}]`; }
-function fmtVec255(v) { return `[${v.map(x => Math.round(x*255)).join(', ')}]`; }
+function fmt(v, digits=4) { return v.toFixed(digits); }
+
+function vecBoxHTML(vals, cls='') {
+  return `<div class="vec-box">${vals.map(v =>
+    `<div class="vec-cell ${cls}">${fmt(v)}</div>`
+  ).join('')}</div>`;
+}
+
+function vec255HTML(vals) {
+  return `<div class="vec-box">${vals.map(v =>
+    `<div class="vec-cell final">${Math.round(v * 255)}</div>`
+  ).join('')}</div>`;
+}
+
+function eqRows(mat, vec, result, labels) {
+  const names = ['R', 'G', 'B'];
+  return `<table class="eq-table">${mat.map((row, i) => {
+    const terms = row.map((m, j) => `${fmt(m)} × ${fmt(vec[j])}`).join(' + ');
+    return `<tr>
+      <td class="td-label">${labels[i]}</td>
+      <td class="td-eq">= ${terms}</td>
+      <td class="td-val">= ${fmt(result[i])}</td>
+    </tr>`;
+  }).join('')}</table>`;
+}
 
 function runPixelTest() {
   const r8 = Math.max(0, Math.min(255, +document.getElementById('pxR').value));
@@ -1009,54 +1134,114 @@ function runPixelTest() {
   const b8 = Math.max(0, Math.min(255, +document.getElementById('pxB').value));
 
   const r = r8 / 255, g = g8 / 255, b = b8 / 255;
-  const v_rgb = [r, g, b];
-  const S = CONE_MATRICES[currentMode];
-
-  // Step-by-step computation
+  const v_rgb    = [r, g, b];
+  const S        = CONE_MATRICES[currentMode];
   const v_lms    = matMulVec(M, v_rgb);
   const v_lmsSim = matMulVec(S, v_lms);
   const v_rgbSim = matMulVec(Minv, v_lmsSim);
   const v_clamped = v_rgbSim.map(clamp);
 
+  const isNormal = currentMode === 'normal';
+
   const html = `
-<span class="step-label">INPUT</span>
-<span class="note">  Pixel (R,G,B) = (${r8}, ${g8}, ${b8})</span>
-<span class="arrow">  Normalize ÷255 →</span>  <span class="vec">v_rgb = ${fmtVec(v_rgb)}</span>
 
-<span class="step-label">STEP 1: Apply M  (RGB to LMS)</span>
-<span class="mat">  M · v_rgb</span>
-  Row 0: ${fmt(M[0][0])}×${fmt(r)} + ${fmt(M[0][1])}×${fmt(g)} + ${fmt(M[0][2])}×${fmt(b)}
-       = <span class="eq">${fmt(v_lms[0])}</span>  ← L (long-wave / red cone)
-  Row 1: ${fmt(M[1][0])}×${fmt(r)} + ${fmt(M[1][1])}×${fmt(g)} + ${fmt(M[1][2])}×${fmt(b)}
-       = <span class="eq">${fmt(v_lms[1])}</span>  ← M (medium-wave / green cone)
-  Row 2: ${fmt(M[2][0])}×${fmt(r)} + ${fmt(M[2][1])}×${fmt(g)} + ${fmt(M[2][2])}×${fmt(b)}
-       = <span class="eq">${fmt(v_lms[2])}</span>  ← S (short-wave / blue cone)
-<span class="arrow">  Result →</span>  <span class="vec">v_lms = ${fmtVec(v_lms)}</span>
+  <!-- INPUT -->
+  <div class="step-card">
+    <div class="step-card-header">
+      <span class="step-badge green">INPUT</span>
+      <span class="step-title">Original Pixel</span>
+      <span class="step-subtitle">divide by 255 to normalise</span>
+    </div>
+    <div class="step-body">
+      <div class="vec-row">
+        <span class="vec-label">(R, G, B) =</span>
+        <div class="vec-box">
+          <div class="vec-cell">${r8}</div>
+          <div class="vec-cell">${g8}</div>
+          <div class="vec-cell">${b8}</div>
+        </div>
+        <span style="color:var(--text-muted);font-size:.7rem;">÷ 255</span>
+      </div>
+      <div class="vec-row">
+        <span class="vec-label">v_rgb =</span>
+        ${vecBoxHTML(v_rgb)}
+      </div>
+    </div>
+  </div>
 
-<span class="step-label">STEP 2: Apply S  (Cone simulation: ${MODE_NAMES[currentMode]})</span>
-<span class="mat">  S · v_lms</span>
-  Row 0: ${fmt(S[0][0])}×${fmt(v_lms[0])} + ${fmt(S[0][1])}×${fmt(v_lms[1])} + ${fmt(S[0][2])}×${fmt(v_lms[2])}
-       = <span class="eq">${fmt(v_lmsSim[0])}</span>  ← L_sim
-  Row 1: ${fmt(S[1][0])}×${fmt(v_lms[0])} + ${fmt(S[1][1])}×${fmt(v_lms[1])} + ${fmt(S[1][2])}×${fmt(v_lms[2])}
-       = <span class="eq">${fmt(v_lmsSim[1])}</span>  ← M_sim
-  Row 2: ${fmt(S[2][0])}×${fmt(v_lms[0])} + ${fmt(S[2][1])}×${fmt(v_lms[1])} + ${fmt(S[2][2])}×${fmt(v_lms[2])}
-       = <span class="eq">${fmt(v_lmsSim[2])}</span>  ← S_sim
-<span class="arrow">  Result →</span>  <span class="vec">v_lms_sim = ${fmtVec(v_lmsSim)}</span>
+  <!-- STEP 1 -->
+  <div class="step-card">
+    <div class="step-card-header">
+      <span class="step-badge">STEP 1</span>
+      <span class="step-title">M · v_rgb</span>
+      <span class="step-subtitle">RGB &rarr; LMS (cone space)</span>
+    </div>
+    <div class="step-body">
+      ${eqRows(M, v_rgb, v_lms, ['L (red cone)', 'M (green cone)', 'S (blue cone)'])}
+      <div class="step-arrow">&#8595; result</div>
+      <div class="vec-row">
+        <span class="vec-label">v_lms =</span>
+        ${vecBoxHTML(v_lms, 'lms')}
+      </div>
+    </div>
+  </div>
 
-<span class="step-label">STEP 3: Apply M-inv  (LMS to RGB)</span>
-<span class="mat">  M-inv · v_lms_sim</span>
-  Row 0: ${fmt(Minv[0][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[0][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[0][2])}×${fmt(v_lmsSim[2])}
-       = <span class="eq">${fmt(v_rgbSim[0])}</span>
-  Row 1: ${fmt(Minv[1][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[1][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[1][2])}×${fmt(v_lmsSim[2])}
-       = <span class="eq">${fmt(v_rgbSim[1])}</span>
-  Row 2: ${fmt(Minv[2][0])}×${fmt(v_lmsSim[0])} + ${fmt(Minv[2][1])}×${fmt(v_lmsSim[1])} + ${fmt(Minv[2][2])}×${fmt(v_lmsSim[2])}
-       = <span class="eq">${fmt(v_rgbSim[2])}</span>
-<span class="arrow">  Before clamp →</span>  <span class="vec">${fmtVec(v_rgbSim)}</span>
-<span class="arrow">  After clamp  →</span>  <span class="vec">${fmtVec(v_clamped)}</span>
+  <!-- STEP 2 -->
+  <div class="step-card">
+    <div class="step-card-header">
+      <span class="step-badge yellow">STEP 2</span>
+      <span class="step-title">S · v_lms</span>
+      <span class="step-subtitle">Cone simulation: ${MODE_NAMES[currentMode]}</span>
+    </div>
+    <div class="step-body">
+      ${isNormal
+        ? `<div style="color:var(--text-muted);font-size:.75rem;font-style:italic;">S = Identity matrix — no change in Normal mode.</div>`
+        : eqRows(S, v_lms, v_lmsSim, ['L_sim', 'M_sim', 'S_sim'])
+      }
+      <div class="step-arrow">&#8595; result</div>
+      <div class="vec-row">
+        <span class="vec-label">v_lms_sim =</span>
+        ${vecBoxHTML(v_lmsSim, 'sim')}
+      </div>
+    </div>
+  </div>
 
-<span class="step-label">OUTPUT</span>
-<span class="result">  v_rgb_sim ×255 = ${fmtVec255(v_clamped)}</span>
-<span class="note">  Pipeline:  v_sim = M⁻¹ · S · M · v_rgb</span>
+  <!-- STEP 3 -->
+  <div class="step-card">
+    <div class="step-card-header">
+      <span class="step-badge purple">STEP 3</span>
+      <span class="step-title">M&#8315;&#185; · v_lms_sim</span>
+      <span class="step-subtitle">LMS &rarr; RGB (back to screen)</span>
+    </div>
+    <div class="step-body">
+      ${eqRows(Minv, v_lmsSim, v_rgbSim, ['R\'', 'G\'', 'B\''])}
+      ${v_rgbSim.some(v => v < 0 || v > 1)
+        ? `<div style="color:var(--yellow);font-size:.7rem;margin-top:4px;">&#9888; Values outside 0-1 clamped to valid range.</div>`
+        : ''
+      }
+      <div class="step-arrow">&#8595; clamp to [0, 1]</div>
+      <div class="vec-row">
+        <span class="vec-label">v_rgb_sim =</span>
+        ${vecBoxHTML(v_clamped, 'out')}
+      </div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="step-card">
+    <div class="step-card-header">
+      <span class="step-badge pink">OUTPUT</span>
+      <span class="step-title">Final Pixel &times; 255</span>
+      <span class="step-subtitle">v_sim = M&#8315;&#185; &middot; S &middot; M &middot; v_rgb</span>
+    </div>
+    <div class="step-body">
+      <div class="vec-row">
+        <span class="vec-label">(R, G, B) =</span>
+        ${vec255HTML(v_clamped)}
+      </div>
+    </div>
+  </div>
+
   `.trim();
 
   document.getElementById('stepsOut').innerHTML = html;
