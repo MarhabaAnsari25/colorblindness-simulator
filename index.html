@@ -335,11 +335,11 @@
       background: transparent;
       border: none;
       padding: 0;
-      max-height: 420px;
-      overflow-y: auto;
+      max-height: none;
+      overflow-y: visible;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     /* Each step is its own card */
@@ -347,45 +347,52 @@
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      overflow: hidden;
+      overflow: visible;
     }
     .step-card-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 12px;
+      padding: 10px 14px;
       background: rgba(108,142,245,0.08);
       border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      min-height: 42px;
     }
     .step-badge {
       background: var(--accent);
       color: #fff;
-      font-size: .65rem;
+      font-size: 0.65em;
       font-weight: 800;
-      letter-spacing: .08em;
-      padding: 2px 8px;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
       border-radius: 999px;
       flex-shrink: 0;
+      white-space: nowrap;
     }
     .step-badge.green  { background: #22c55e; }
     .step-badge.yellow { background: #f59e0b; }
     .step-badge.pink   { background: #ec4899; }
     .step-badge.purple { background: var(--accent2); }
     .step-title {
-      font-size: .78rem;
+      font-size: 0.85em;
       font-weight: 700;
       color: var(--text);
+      white-space: nowrap;
     }
     .step-subtitle {
-      font-size: .7rem;
+      font-size: 0.72em;
       color: var(--text-muted);
       margin-left: auto;
+      text-align: right;
+      flex-shrink: 1;
+      min-width: 0;
     }
     .step-body {
-      padding: 10px 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     /* Vector display row */
@@ -396,50 +403,90 @@
       flex-wrap: wrap;
     }
     .vec-label {
-      font-size: .68rem;
+      font-size: 0.75em;
       color: var(--text-muted);
       font-family: 'Cascadia Code', 'Consolas', monospace;
-      min-width: 72px;
+      min-width: fit-content;
+      flex-shrink: 0;
     }
     .vec-box {
       display: flex;
-      gap: 4px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .vec-cell {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 4px 8px;
+      padding: 6px 10px;
       font-family: 'Cascadia Code', 'Consolas', monospace;
-      font-size: .78rem;
+      font-size: 0.85em;
       font-weight: 700;
       color: var(--green);
-      min-width: 62px;
+      min-width: 3.5em;
       text-align: center;
     }
     .vec-cell.lms  { color: var(--accent); }
     .vec-cell.sim  { color: var(--yellow); }
     .vec-cell.out  { color: #f9a8d4; }
-    .vec-cell.final{ color: #fff; background: #2a1f3d; border-color: var(--accent2); font-size: .85rem; }
+    .vec-cell.final{ color: #fff; background: #2a1f3d; border-color: var(--accent2); font-size: 0.95em; }
 
     /* Equation rows inside a step */
-    .eq-table {
-      width: 100%;
-      border-collapse: collapse;
+    .eq-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       font-family: 'Cascadia Code', 'Consolas', monospace;
-      font-size: .72rem;
     }
-    .eq-table td { padding: 2px 6px; vertical-align: middle; }
-    .eq-table .td-label { color: var(--text-muted); white-space: nowrap; }
-    .eq-table .td-eq    { color: var(--text); }
-    .eq-table .td-val   { color: var(--yellow); font-weight: 700; text-align: right; white-space: nowrap; }
-    .eq-table .td-note  { color: var(--text-muted); font-size: .67rem; }
+    .eq-row-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.15);
+      border-radius: 6px;
+    }
+    .eq-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .eq-label {
+      color: var(--text-muted);
+      font-size: 0.8em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .eq-result {
+      color: var(--yellow);
+      font-weight: 700;
+      font-size: 0.95em;
+      white-space: nowrap;
+    }
+    .eq-terms {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.8em;
+      color: var(--text);
+      padding-left: 10px;
+    }
+    .eq-term-line {
+      white-space: nowrap;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .eq-term-line::-webkit-scrollbar { height: 3px; }
+    .eq-term-line::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
     .step-arrow {
-      font-size: .8rem;
+      font-size: 0.85em;
       color: var(--text-muted);
       text-align: center;
-      padding: 2px 0;
+      padding: 4px 0;
     }
 
     /* placeholder */
@@ -457,17 +504,26 @@
     .out-swatch-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
     }
     .out-swatch {
-      width: 48px; height: 48px;
+      width: 3em;
+      height: 3em;
       border-radius: 8px;
       border: 2px solid var(--border);
       flex-shrink: 0;
     }
-    .out-swatch-label { font-size: .78rem; color: var(--text-muted); }
-    .out-swatch-label strong { color: var(--text); display: block; }
+    .out-swatch-label {
+      font-size: 0.8em;
+      color: var(--text-muted);
+    }
+    .out-swatch-label strong {
+      color: var(--text);
+      display: block;
+      font-size: 1.05em;
+    }
 
     /* ── Scrollbar ────────────────────────────────────────────── */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -479,6 +535,11 @@
     @media (max-width: 900px) {
       .main-wrap { grid-template-columns: 1fr; }
       .right-col { grid-column: 1; grid-row: 3; }
+    }
+
+    @media (max-width: 500px) {
+      .step-subtitle { display: none; }
+      .step-title    { font-size: 0.8em; }
     }
   </style>
 </head>
@@ -1117,15 +1178,19 @@ function vec255HTML(vals) {
 }
 
 function eqRows(mat, vec, result, labels) {
-  const names = ['R', 'G', 'B'];
-  return `<table class="eq-table">${mat.map((row, i) => {
-    const terms = row.map((m, j) => `${fmt(m)} × ${fmt(vec[j])}`).join(' + ');
-    return `<tr>
-      <td class="td-label">${labels[i]}</td>
-      <td class="td-eq">= ${terms}</td>
-      <td class="td-val">= ${fmt(result[i])}</td>
-    </tr>`;
-  }).join('')}</table>`;
+  return `<div class="eq-block">${mat.map((row, i) => {
+    const termLines = row.map((m, j) => {
+      const sign = j === 0 ? '' : '+ ';
+      return `<div class="eq-term-line">${sign}${fmt(m)} &times; ${fmt(vec[j])}</div>`;
+    }).join('');
+    return `<div class="eq-row-wrap">
+      <div class="eq-header">
+        <span class="eq-label">${labels[i]}</span>
+        <span class="eq-result">= ${fmt(result[i])}</span>
+      </div>
+      <div class="eq-terms">${termLines}</div>
+    </div>`;
+  }).join('')}</div>`;
 }
 
 function runPixelTest() {
